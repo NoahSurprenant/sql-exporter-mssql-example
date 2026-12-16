@@ -85,6 +85,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Docker Hub mirror and login
+        id: mirror
+        uses: PlayGrifball/setup-docker-mirror@3f898f4f1127771b02acadecebf0cc37ae49cebf # main
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
       - name: Start SQL Server, setup and sql_exporter
         run: docker compose up -d
 
@@ -318,6 +325,10 @@ jobs:
         run: |
           uname -sr
           cd "$(wslpath '${{ github.workspace }}')"
+
+          # Docker Hub answers 429 to the runner's shared address, so the daemon pulls through the mirror (it falls back to Docker Hub).
+          mkdir -p /etc/docker
+          echo '{"registry-mirrors": ["https://mirror.gcr.io"]}' > /etc/docker/daemon.json
 
           # No systemd in the distribution, so the daemon is started by hand.
           dockerd > /tmp/dockerd.log 2>&1 &
